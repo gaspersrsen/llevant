@@ -102,6 +102,8 @@ pub struct View3d {
     /// is too large for the device.
     field_data: Option<(field::DataKey, Option<String>)>,
     notice: Option<String>,
+    /// Whether the last 3D image was downsampled to fit device limits.
+    resolution_limited: bool,
     /// The cell under the pointer, outlined (or `NONE`).
     hovered: u32,
     /// The selection, a bit per cell (`highlight.wgsl`).
@@ -287,6 +289,7 @@ impl View3d {
             field: None,
             field_data: None,
             notice: None,
+            resolution_limited: false,
             resolve_layout,
             resolve,
             chain,
@@ -588,14 +591,61 @@ impl View3d {
         !self.scheduler.idle() || self.backend.in_flight() > 0 || self.dirty
     }
 
-    /// Show `camera` (its size is the image's, in physical pixels): trace
-    /// what the budget allows this frame and compose the image. Returns
-    /// the egui texture to draw.
+    /// Shrink `camera` until its buffers and textures fit the device.
+    fn bounded_camera(&self, mut camera: Camera) -> Camera {
+        let limits = self.gpu.device.limits();
+        let max_bytes = limits
+            .max_storage_buffer_binding_size
+            .min(limits.max_buffer_size);
+        let max_pixels = (max_bytes / (4 * G_WORDS as u64)).max(1);
+        let max_dimension = u64::from(limits.max_texture_dimension_2d.max(1));
+        let width = (camera.width as u64).max(1);
+        let height = (camera.height as u64).max(1);
+        let area = width.saturating_mul(height);
+        if area <= max_pixels && width <= max_dimension && height <= max_dimension {
+            return camera;
+        }
+
+        let scale = (max_pixels as f64 / area as f64)
+            .sqrt()
+            .min(max_dimension as f64 / width as f64)
+            .min(max_dimension as f64 / height as f64)
+            .min(1.0);
+        let mut width = ((width as f64 * scale).floor() as u64).max(1);
+        let mut height = ((height as f64 * scale).floor() as u64).max(1);
+        while width.saturating_mul(height) > max_pixels {
+            if width >= height && width > 1 {
+                width -= 1;
+            } else if height > 1 {
+                height -= 1;
+            } else {
+                break;
+            }
+        }
+        camera.width = width.min(max_dimension) as usize;
+        camera.height = height.min(max_dimension) as usize;
+        camera
+    }
+
+    /// Show `camera` at up to its requested size in physical pixels,
+    /// limited by the device's storage-buffer and texture limits. The egui
+    /// caller stretches the resulting texture to fill the view.
     pub fn frame(
         &mut self,
         render_state: &egui_wgpu::RenderState,
         camera: Camera,
     ) -> Option<egui::TextureId> {
+        let requested_size = (camera.width, camera.height);
+        let camera = self.bounded_camera(camera);
+        let resolution_limited =
+            camera.width < requested_size.0 || camera.height < requested_size.1;
+        if resolution_limited && !self.resolution_limited {
+            self.notice = Some(format!(
+                "3D resolution reduced to {} × {} pixels to fit GPU limits",
+                camera.width, camera.height
+            ));
+        }
+        self.resolution_limited = resolution_limited;
         let (w, h) = (camera.width as u32, camera.height as u32);
         if (w, h) != (self.width, self.height) {
             self.resize(render_state, w, h);
@@ -666,6 +716,7 @@ impl View3d {
         self.mask = vec![0; blocks];
         self.landed = 0;
         self.mask_buffer = storage(gpu, "mask", blocks);
+        self.write_mask();
         self.targets = Targets::new(gpu, w, h);
         if let Some(t) = self.textures {
             let mut r = rs.renderer.write();

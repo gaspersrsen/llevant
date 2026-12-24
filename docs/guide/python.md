@@ -47,11 +47,23 @@ m.locate(0, 0, 0).instance_path         # "7 < 304[1 -2 0] < 12": which copy of 
 f = llevant.Field.read(m, "run.msht", tally=14)   # or Field.cells(m, {12: 3.5}), .instances, .mesh
 m.slice(z=37, field=f.with_scale(1e-6, 1e-2))      # values over the cells
 m.slice(z=37, field=f, outline_by="material")      # lines between materials only
-llevant.view("model.mcnp")              # the viewer; returns when its window closes
-llevant.view()                          # the viewer's start screen, to open a model from
+viewer = llevant.view("model.mcnp")     # opens separately; survives notebook kernel restarts
+llevant.view()                          # opens the viewer's start screen in a new process
+# Use detached=False to run synchronously in the current process.
+# OpenMC geometry XML uses the same Python plotting API.
+openmc = llevant.load("geometry.xml")   # reads a sibling materials.xml when present
+openmc.slice(z=0, colour="material")
+openmc.render(direction=(1, 1, -0.5))
 ```
 
 - **Numbers.** Cells, materials, universes and surfaces are MCNP numbers.
+- **OpenMC XML.** load("geometry.xml") and load_openmc(...) read OpenMC geometry
+  files into the same Python Model, which can be sliced and rendered. The reader
+  supports surfaces, nested universes, rectangular, hexagonal and cylindrical lattices,
+  transformed fills, Boolean complements and nonuniform axial edges; see the
+  [supported-input reference](../reference/supported-input.md#openmc-geometry-xml-python-api)
+  for remaining limits. The CLI and desktop viewer still take
+  MCNP inputs directly.
 - **Inputs.** Batch queries take anything `numpy.asarray` accepts. C-ordered float64
   is read in place; other layouts are copied by rows.
 - **Outputs.** Results are read-only numpy columns that Rust built: no Python object

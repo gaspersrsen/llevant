@@ -49,6 +49,16 @@ python -m llevant render model.mcnp --gpu -o view.png
 python -m llevant view model.mcnp
 ```
 
+## OpenMC geometry XML
+
+llevant.load("geometry.xml") also reads OpenMC geometry XML, including nested universes,
+rectangular, hexagonal and cylindrical lattices, transforms and complement regions. A
+sibling materials.xml supplies densities and names, and `llevant.view` imports explicit
+material colors from sibling material-colored plots in plots.xml. The returned model can
+be used with slice and render like an MCNP model. See the
+[supported-input reference](../../docs/reference/supported-input.md#openmc-geometry-xml-python-api)
+for the current limits.
+
 ## Documentation
 
 **<https://fusion4energy.github.io/llevant/>**:

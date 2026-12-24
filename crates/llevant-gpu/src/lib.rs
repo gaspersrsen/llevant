@@ -47,7 +47,7 @@ const _: () = assert!(
 /// per-level state for its own levels only (`Export::levels`, at most this):
 /// every level held costs every ray private memory, so a model with fewer
 /// levels traces faster (a model of 4 levels: 7–31 % per frame against 8).
-pub const MAX_LEVELS: u32 = 8;
+pub const MAX_LEVELS: u32 = 24;
 
 /// Planes and regions of a camera's cut the renderer takes at most
 /// ([`llevant::Cutaway`]).
