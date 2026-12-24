@@ -62,8 +62,9 @@ openmc.render(direction=(1, 1, -0.5))
   supports surfaces, nested universes, rectangular, hexagonal and cylindrical lattices,
   transformed fills, Boolean complements and nonuniform axial edges; see the
   [supported-input reference](../reference/supported-input.md#openmc-geometry-xml-python-api)
-  for remaining limits. The CLI and desktop viewer still take
-  MCNP inputs directly.
+  for remaining limits. The desktop viewer accepts XML directly with
+  `python -m llevant view geometry.xml` or `llevant.view("geometry.xml")`; the OpenMC
+  Python package is not required.
 - **Inputs.** Batch queries take anything `numpy.asarray` accepts. C-ordered float64
   is read in place; other layouts are copied by rows.
 - **Outputs.** Results are read-only numpy columns that Rust built: no Python object

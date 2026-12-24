@@ -18,6 +18,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from os import PathLike
 from pathlib import Path
 from typing import Union
@@ -46,12 +47,13 @@ from ._llevant import (
     Volumes,
     from_text,
     load as _load,
-    main,
+    main as _native_main,
     set_threads,
     threads,
 )
 
 from ._openmc import (
+    _openmc_xml_to_mcnp,
     _material_looks_from_materials,
     _material_looks_from_plots,
     load_openmc,
@@ -78,6 +80,8 @@ def load(
 
 
 def _view_state_with_openmc_colors(model_path: Path, state_path):
+    if model_path.is_dir():
+        model_path = model_path / "geometry.xml"
     materials_path = model_path.with_name("materials.xml")
     plots_path = model_path.with_name("plots.xml")
     looks = _material_looks_from_materials(
@@ -128,6 +132,57 @@ def _view_state_with_openmc_colors(model_path: Path, state_path):
         except OSError as exc:
             raise LlevantError(f"could not write view state {target}: {exc}") from exc
     return target
+
+
+def _view_openmc_xml(argv: list[str]) -> int:
+    """Run the viewer on XML using Llevant's standard-library XML reader."""
+    xml_path = Path(argv[2])
+    if xml_path.is_dir():
+        xml_path = xml_path / "geometry.xml"
+
+    state_index = None
+    state_path = None
+    for index, value in enumerate(argv[3:], start=3):
+        if value == "--state" and index + 1 < len(argv):
+            state_index = index
+            state_path = Path(argv[index + 1])
+            break
+        if value.startswith("--state="):
+            state_index = index
+            state_path = Path(value.partition("=")[2])
+            break
+    if state_path is None:
+        state_path = Path(f"{xml_path}.view.json")
+    state_path = _view_state_with_openmc_colors(xml_path, state_path)
+
+    materials_path = xml_path.with_name("materials.xml")
+    if not materials_path.is_file():
+        materials_path = None
+    text = _openmc_xml_to_mcnp(xml_path, materials_path)
+
+    with tempfile.TemporaryDirectory(prefix="llevant-openmc-") as temporary:
+        deck_path = Path(temporary) / "geometry.i"
+        deck_path.write_text(text, encoding="utf-8")
+        forwarded = list(argv)
+        forwarded[2] = str(deck_path)
+        if state_index is None:
+            forwarded += ["--state", str(state_path)]
+        elif argv[state_index] == "--state":
+            forwarded[state_index + 1] = str(state_path)
+        else:
+            forwarded[state_index] = f"--state={state_path}"
+        return _native_main(forwarded)
+
+
+def main(argv: list[str]) -> int:
+    """Run Llevant's command line, including OpenMC geometry XML input."""
+    if (
+        len(argv) >= 3
+        and argv[1] == "view"
+        and (Path(argv[2]).suffix.lower() == ".xml" or Path(argv[2]).is_dir())
+    ):
+        return _view_openmc_xml(argv)
+    return _native_main(argv)
 
 
 def view(model=None, *, state=None, backend=None, detached=True):

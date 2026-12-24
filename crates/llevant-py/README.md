@@ -59,6 +59,13 @@ be used with slice and render like an MCNP model. See the
 [supported-input reference](../../docs/reference/supported-input.md#openmc-geometry-xml-python-api)
 for the current limits.
 
+OpenMC's Python package is not required. The XML reader uses Python's standard library,
+and the viewer accepts XML directly:
+
+```sh
+python -m llevant view geometry.xml
+```
+
 ## Documentation
 
 **<https://fusion4energy.github.io/llevant/>**:

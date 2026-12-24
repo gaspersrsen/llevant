@@ -785,7 +785,7 @@ def _read_geometry(path: Path) -> tuple[ElementTree.Element, list[ElementTree.El
     return root, root.findall("cell")
 
 
-def _to_mcnp(geometry_path: Path, materials_path: Optional[Path]) -> str:
+def _openmc_xml_to_mcnp(geometry_path: Path, materials_path: Optional[Path]) -> str:
     root, cells = _read_geometry(geometry_path)
     densities, material_names = _read_material_data(materials_path)
     surface_elements = root.findall("surface")
@@ -1166,7 +1166,7 @@ def load_openmc(
     else:
         materials_path = Path(materials)
 
-    text = _to_mcnp(geometry_path, materials_path)
+    text = _openmc_xml_to_mcnp(geometry_path, materials_path)
     return from_text(
         text,
         tolerance=tolerance,

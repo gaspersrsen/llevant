@@ -47,8 +47,10 @@ against MCNP itself ([how](../mcnp-behaviour.md)).
 ## OpenMC geometry XML (Python API)
 
 The Python API reads an OpenMC geometry.xml with llevant.load("geometry.xml") or
-llevant.load_openmc(...). Passing a directory reads its geometry.xml; a sibling
-materials.xml supplies material densities and names when available. The returned model
+llevant.load_openmc(...). The interactive viewer can also open XML directly with
+`python -m llevant view geometry.xml` or `llevant.view("geometry.xml")`. This reader uses
+Python's standard library and does not require OpenMC's Python package. Passing a
+directory reads its geometry.xml; a sibling materials.xml supplies material densities and names when available. The returned model
 can use the usual Python slice and render methods. The desktop viewer reads three-value
 RGB colors from sibling materials.xml. Explicit colors in material-colored plots.xml
 override those material defaults; if plots assign different colors to one material, the
