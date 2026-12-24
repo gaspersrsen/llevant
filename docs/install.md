@@ -65,7 +65,16 @@ On Windows you can also drag a model file onto `llevant-viewer.exe`.
 
 ## Build from source
 
-With [Rust](https://rustup.rs) 1.95 or later:
+To install the Python package from the repository root, with Python 3.9 or later
+and [Rust](https://rustup.rs) 1.95 or later:
+
+```sh
+python -m pip install .
+```
+
+The root `pyproject.toml` builds the Python bindings and viewer from
+`crates/llevant-py` with maturin. Cargo users can install the command-line programs
+directly:
 
 ```sh
 cargo install llevant-cli --features gpu,viewer   # `llevant`, with `render --gpu` and `llevant view`

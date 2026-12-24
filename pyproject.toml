@@ -1,0 +1,43 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "llevant"
+dynamic = ["version"]
+description = "Fast, exact queries on MCNP geometry, from Python or the command line (python -m llevant)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "EUPL-1.2" }
+authors = [{ name = "Alvaro Cubi" }]
+keywords = ["mcnp", "geometry", "csg", "monte-carlo", "neutronics"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: European Union Public Licence 1.2 (EUPL 1.2)",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+dependencies = ["numpy>=1.21"]
+
+[project.urls]
+Homepage = "https://github.com/Fusion4Energy/llevant"
+Documentation = "https://fusion4energy.github.io/llevant/"
+Source = "https://github.com/Fusion4Energy/llevant"
+Issues = "https://github.com/Fusion4Energy/llevant/issues"
+Releases = "https://github.com/Fusion4Energy/llevant/releases"
+
+[project.optional-dependencies]
+polars = ["polars>=1.0"]
+pandas = ["pandas>=1.5"]
+test = ["pytest", "mypy"]
+
+[tool.maturin]
+manifest-path = "crates/llevant-py/Cargo.toml"
+python-source = "crates/llevant-py/python"
+module-name = "llevant._llevant"
+features = ["pyo3/extension-module"]
